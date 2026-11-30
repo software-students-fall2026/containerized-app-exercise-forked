@@ -3,138 +3,40 @@
 {% block title %}Home{% endblock %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}" />
 {% endblock %}
 
 {% block content %}
-    <h1>Sign2Text</h1>
+<h1>Sign2Text</h1>
 
-    <div class="layout">
-        <section class="camera-panel">
-            <video id="camera" autoplay playsinline muted></video>
+<div class="layout">
+  <section class="camera-panel">
+    <video id="camera" autoplay playsinline muted></video>
 
-            <div class="camera-controls">
-                <button id="start" type="button">Start Camera</button>
-                <button id="stop" type="button" disabled>End Camera</button>
-            </div>
-
-            <p id="message"></p>
-            <p id="result"></p>
-        </section>
-
-        <section class="history-panel">
-            <h2>Translated Letters</h2>
-            <div>
-                <button id="seedBtn" type="button">Load Sample Letters</button>
-                <button id="clearBtn" type="button">Clear Predictions</button> <br>
-                <span id="historyStatus" style="font-size: 0.8;"></span>
-            </div>
-            <ul id="predictions"></ul>
-        </section>
+    <div class="camera-controls">
+      <button id="start" type="button">Start Camera</button>
+      <button id="stop" type="button" disabled>End Camera</button>
     </div>
 
-    <script>
-        const video = document.getElementById("camera");
-        const startButton = document.getElementById("start");
-        const stopButton = document.getElementById("stop");
-        const message = document.getElementById("message");
-        const historyStatus = document.getElementById("historyStatus");
-        const list = document.getElementById("predictions");
+    <p id="message"></p>
+    <p id="result"></p>
+  </section>
 
-        let stream = null;
+  <section class="history-panel">
+    <h2>Translated Letters</h2>
+    <div>
+      <button id="seedBtn" type="button">Load Sample Letters</button>
+      <button id="clearBtn" type="button">Clear Predictions</button> <br>
+      <span id="historyStatus" style="font-size: 0.85rem; margin-left: 0.5rem;"></span>
+    </div>
+    <ul id="predictions"></ul>
+  </section>
+</div>
 
-        startButton.addEventListener("click", async () => {
-            startButton.disabled = true;
-            message.textContent = "";
+<section class="chart-panel">
+  <h2>Letter Frequency</h2>
+  <div id="bubbles"></div>
+</section>
 
-            try {
-                stream = await navigator.mediaDevices.getUserMedia({
-                    video: { width: 400, height: 400 },
-                    audio: false
-                });
-
-                video.srcObject = stream;
-                stopButton.disabled = false;
-            } catch (error) {
-                message.textContent = `Could not access camera: ${error.message}`;
-                startButton.disabled = false;
-            }
-        });
-
-        stopButton.addEventListener("click", () => {
-            if (stream) {
-                stream.getTracks().forEach((track) => track.stop());
-            }
-            stream = null;
-            video.srcObject = null;
-
-            startButton.disabled = false;
-            stopButton.disabled = true;
-        });
-
-        const canvas = document.createElement("canvas");
-
-        setInterval(() => {
-            if (!stream || !video.videoWidth) return;
-            canvas.width = video.videoWidth;
-            canvas.height = video.videoHeight;
-            canvas.getContext("2d").drawImage(video, 0, 0);
-            canvas.toBlob(async (blob) => {
-                if (!blob) return;
-                const form = new FormData();
-                form.append("frame", blob, "frame.jpg");
-                const response = await fetch("/api/frame", { method: "POST", body: form });
-                const data = await response.json();
-                if (!response.ok) {
-                    message.textContent = data.error || "Prediction failed.";
-                    return;
-                }
-                document.getElementById("result").textContent = data.letter || data.text || "";
-                await refreshLetters();
-            }, "image/jpeg");
-        }, 1000);
-
-        async function refreshLetters() {
-            const response = await fetch("/api/predictions");
-            if (!response.ok) {
-                list.innerHTML = "<li>Database error: check that MongoDB is running.</li>";
-                return;
-            }
-            const letters = await response.json();
-
-            if (letters.length === 0) {
-                list.innerHTML = "<li>No letters yet.</li>";
-                return;
-            }
-
-            let html = "";
-            for (const item of letters) {
-                const percent = Math.round(item.confidence * 100);
-                html += `<li><strong>${item.letter}</strong> (${percent}%)</li>`;
-            }
-            list.innerHTML = html;
-        }
-
-        document.getElementById("seedBtn").addEventListener("click", async () => {
-            const response = await fetch("/api/seed", { method: "POST" });
-            if (!response.ok) {
-                historyStatus.textContent = "Failed to load.";
-                return;
-            }
-            historyStatus.textContent = "Loaded sample letters.";
-            refreshLetters();
-        });
-
-        document.getElementById("clearBtn").addEventListener("click", async () => {
-            const response = await fetch("/api/predictions", { method: "DELETE" });
-            if (!response.ok) {
-                historyStatus.textContent = "Failed to clear.";
-                return;
-            }
-            historyStatus.textContent = "Cleared predictions.";
-            refreshLetters();
-        });
-
-        refreshLetters();
-    </script>
+<script src="{{ url_for('static', filename='js/index.js') }}" defer></script>
 {% endblock %}
