@@ -7,106 +7,120 @@
 {% endblock %}
 
 {% block content %}
-    <body>
-        <h1>Sign2Text</h1>
+    <h1>Sign2Text</h1>
 
-        <video id="camera" autoplay playsinline muted></video>
+    <video id="camera" autoplay playsinline muted></video>
 
-        <div>
-            <button id="start">Start Camera</button>
-            <button id="stop" disabled>End Camera</button>
-        </div>
+    <div>
+        <button id="start" type="button">Start Camera</button>
+        <button id="stop" type="button" disabled>End Camera</button>
+    </div>
 
-        <p id="message"></p>
-        <p id="result"></p>
+    <p id="message"></p>
+    <p id="result"></p>
 
-        <script>
-            const video = document.getElementById("camera");
-            const startButton = document.getElementById("start");
-            const stopButton = document.getElementById("stop");
-            const message = document.getElementById("message");
+    <hr />
+    <h2>Translated Letters</h2>
+    <button id="seedBtn" type="button">Load Sample Letters</button>
+    <button id="clearBtn" type="button">Clear Predictions</button>
+    <ul id="predictions"></ul>
 
-            let stream = null;
+    <script>
+        const video = document.getElementById("camera");
+        const startButton = document.getElementById("start");
+        const stopButton = document.getElementById("stop");
+        const message = document.getElementById("message");
+        const list = document.getElementById("predictions");
 
-            startButton.addEventListener("click", async () => {
-                startButton.disabled = true;
-                message.textContent = "";
+        let stream = null;
 
-                try {
-                    stream = await navigator.mediaDevices.getUserMedia({
-                        video: { width: 400, height: 400 },
-                        audio: false
-                    });
+        startButton.addEventListener("click", async () => {
+            startButton.disabled = true;
+            message.textContent = "";
 
-                    video.srcObject = stream;
-                    stopButton.disabled = false;
-                } catch (error) {
-                    message.textContent = `Could not access camera: ${error.message}`;
-                    startButton.disabled = false;
-                }
-            });
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: { width: 400, height: 400 },
+                    audio: false
+                });
 
-            stopButton.addEventListener("click", () => {
-                stream = null;
-                video.srcObject = null;
-
+                video.srcObject = stream;
+                stopButton.disabled = false;
+            } catch (error) {
+                message.textContent = `Could not access camera: ${error.message}`;
                 startButton.disabled = false;
-                stopButton.disabled = true;
-            });
+            }
+        });
 
-            const canvas = document.createElement("canvas");
+        stopButton.addEventListener("click", () => {
+            if (stream) {
+                stream.getTracks().forEach((track) => track.stop());
+            }
+            stream = null;
+            video.srcObject = null;
 
-            setInterval(() => {
-                if (!stream) return;
-                canvas.width = video.videoWidth;
-                canvas.height = video.videoHeight;
-                canvas.getContext("2d").drawImage(video, 0, 0);
-                canvas.toBlob(async (blob) => {
-                    const form = new FormData();
-                    form.append("frame", blob, "frame.jpg");
-                    const response = await fetch("/api/frame", { method: "POST", body: form });
-                    const data = await response.json();
-                    document.getElementById("result").textContent = data.text;
-                }, "image/jpeg");
-            }, 1000);
-        </script>
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        });
 
-        <hr />
-        <h2>Translated Letters</h2>
-        <button id="seedBtn" type="button">Load Sample Letters</button>
-        <button id="clearBtn" type="button">Clear Predictions</button>
-        <ul id="predictions"></ul>
+        const canvas = document.createElement("canvas");
 
-        <script>
-            const list = document.getElementById("predictions");
+        setInterval(() => {
+            if (!stream || !video.videoWidth) return;
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext("2d").drawImage(video, 0, 0);
+            canvas.toBlob(async (blob) => {
+                if (!blob) return;
+                const form = new FormData();
+                form.append("frame", blob, "frame.jpg");
+                const response = await fetch("/api/frame", { method: "POST", body: form });
+                const data = await response.json();
+                document.getElementById("result").textContent = data.letter || data.text || "";
+            }, "image/jpeg");
+        }, 1000);
 
-            async function refreshLetters() {
-                const letters = await fetch("/api/predictions").then((r) => r.json());
+        async function refreshLetters() {
+            const response = await fetch("/api/predictions");
+            if (!response.ok) {
+                list.innerHTML = "<li>Database error: check that MongoDB is running.</li>";
+                return;
+            }
+            const letters = await response.json();
 
-                if (letters.length === 0) {
-                    list.innerHTML = "<li>No letters yet.</li>";
-                    return;
-                }
-
-                let html = "";
-                for (const item of letters) {
-                    const percent = Math.round(item.confidence * 100);
-                    html += `<li><strong>${item.letter}</strong> (${percent}%)</li>`;
-                }
-                list.innerHTML = html;
+            if (letters.length === 0) {
+                list.innerHTML = "<li>No letters yet.</li>";
+                return;
             }
 
-            document.getElementById("seedBtn").onclick = async () => {
-                await fetch("/api/seed", { method: "POST" });
-                refreshLetters();
-            };
+            let html = "";
+            for (const item of letters) {
+                const percent = Math.round(item.confidence * 100);
+                html += `<li><strong>${item.letter}</strong> (${percent}%)</li>`;
+            }
+            list.innerHTML = html;
+        }
 
-            document.getElementById("clearBtn").onclick = async () => {
-                await fetch("/api/predictions", { method: "DELETE" });
-                refreshLetters();
-            };
-
+        document.getElementById("seedBtn").addEventListener("click", async () => {
+            const response = await fetch("/api/seed", { method: "POST" });
+            if (!response.ok) {
+                message.textContent = "Failed to load sample letters (is MongoDB running?).";
+                return;
+            }
+            message.textContent = "Loaded sample letters.";
             refreshLetters();
-        </script>
-    </body>
+        });
+
+        document.getElementById("clearBtn").addEventListener("click", async () => {
+            const response = await fetch("/api/predictions", { method: "DELETE" });
+            if (!response.ok) {
+                message.textContent = "Failed to clear predictions (is MongoDB running?).";
+                return;
+            }
+            message.textContent = "Cleared predictions.";
+            refreshLetters();
+        });
+
+        refreshLetters();
+    </script>
 {% endblock %}
