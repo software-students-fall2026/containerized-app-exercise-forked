@@ -88,4 +88,32 @@ async function refreshLetters() {
 document.getElementById("seedBtn").onclick = async () => {
   await fetch("/api/seed", { method: "POST" });
   await refreshLetters();
+  await refreshBubbles();
 };
+
+const bubbles = document.getElementById("bubbles");
+
+async function refreshBubbles() {
+  const response = await fetch("/api/stats/letters");
+  const stats = await response.json();
+
+  bubbles.replaceChildren();
+  if (stats.length === 0) return;
+
+  const max = stats[0].count; 
+
+  for (const stat of stats) {
+    const size = 40 + (stat.count / max) * 80; 
+    const bubble = document.createElement("div");
+
+    bubble.className = "bubble";
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.fontSize = `${size / 3}px`;
+    bubble.textContent = stat.letter;
+    bubble.title = `${stat.letter}: ${stat.count} times`;
+    bubbles.appendChild(bubble);
+  }
+}
+
+refreshBubbles();
