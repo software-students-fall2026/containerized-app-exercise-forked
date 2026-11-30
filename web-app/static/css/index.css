@@ -65,3 +65,30 @@ h1,
     overflow-y: auto;
     margin: 1rem 0 0;
 }
+
+.chart-panel {
+    text-align: center;
+    margin-top: 2rem;
+}
+
+.chart-panel h2 {
+    color: var(--cobalt);
+}
+
+#bubbles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+}
+
+.bubble {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--persimmon);
+    color: var(--parchment);
+    font-family: "Archivo Black", sans-serif;
+}
