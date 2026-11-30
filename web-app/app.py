@@ -1,5 +1,6 @@
 """Configures the Flask app and routes."""
 
+import base64
 import os
 
 from dotenv import load_dotenv
@@ -27,9 +28,10 @@ def index():
 def forward_frame():
     """Forwards a camera frame from the browser to the ML client."""
     frame = request.files["frame"]
+    encoded_frame = base64.b64encode(frame.read()).decode("ascii")
     response = requests.post(
         f"{ML_CLIENT_URL}/predict",
-        files={"frame": ("frame.jpg", frame.read(), "image/jpeg")},
+        json={"frames": [encoded_frame]},
         timeout=10,
     )
     return jsonify(response.json())
@@ -43,7 +45,7 @@ def get_predictions():
     predictions = [
         {
             "id": str(doc["_id"]),
-            "letter": doc.get("letter") or doc.get("word", ""),
+            "letter": doc.get("letter", ""),
             "confidence": doc.get("confidence", 0),
             "created_at": str(doc.get("created_at", "")),
         }
@@ -58,13 +60,6 @@ def run_seed():
     seed()
     return jsonify({"status": "seeded"})
 
-@app.route("/api/predictions", methods=["DELETE"])
-def clear_predictions():
-    """Delete all stored predictions from MongoDB."""
-    database = get_db()
-    result = database.predictions.delete_many({})
-    return jsonify({"deleted": result.deleted_count})
-
 
 @app.route("/api/predictions", methods=["DELETE"])
 def clear_predictions():
@@ -76,5 +71,3 @@ def clear_predictions():
 
 if __name__ == "__main__":
     app.run()
-
-    

@@ -85,7 +85,7 @@ async function refreshLetters() {
   }
 }
 
-seedButton.onclick = async () => {
+document.getElementById("seedBtn").onclick = async () => {
   await fetch("/api/seed", { method: "POST" });
   await refreshLetters();
 };
