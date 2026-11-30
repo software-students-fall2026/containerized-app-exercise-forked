@@ -85,7 +85,14 @@ async function refreshLetters() {
   }
 }
 
-document.getElementById("seedBtn").onclick = async () => {
+seedButton.onclick = async () => {
   await fetch("/api/seed", { method: "POST" });
   await refreshLetters();
 };
+
+document.getElementById("clearBtn").onclick = async () => {
+  await fetch("/api/predictions", { method: "DELETE" });
+  await refreshLetters();
+};
+
+refreshLetters();

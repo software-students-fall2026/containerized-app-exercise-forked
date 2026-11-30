@@ -60,6 +60,15 @@ def run_seed():
     seed()
     return jsonify({"status": "seeded"})
 
+@app.route("/api/predictions", methods=["DELETE"])
+def clear_predictions():
+    """Delete all stored predictions from MongoDB."""
+    database = get_db()
+    result = database.predictions.delete_many({})
+    return jsonify({"deleted": result.deleted_count})
+
 
 if __name__ == "__main__":
     app.run()
+
+    
