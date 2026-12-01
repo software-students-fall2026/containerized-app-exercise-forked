@@ -11,8 +11,17 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+  <h1> 
+    <a href="/">Sign2Text</a> 
+  </h1>
+
+  <nav class="feature-nav">
+    <a href="/" class="feature-link">Sign Translator</a>
+    <a href="/bottles" class="feature-link">Bottles</a>
+  </nav>
   <main>
-    {% block content %}{% endblock %}
+    {% block content %}
+    {% endblock %}
   </main>
 </body>
 </html>
