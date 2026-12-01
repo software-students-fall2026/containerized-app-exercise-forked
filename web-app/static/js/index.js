@@ -59,7 +59,7 @@ setInterval(() => {
 
     result.textContent = data.letter || data.text || "";
     window.dispatchEvent(new CustomEvent("letter-predicted", { detail: data }));
-    
+
     await refreshLetters();
     await refreshBubbles();
   }, "image/jpeg");
