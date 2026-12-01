@@ -1,6 +1,7 @@
 const WORDS = ["HELLO", "SIGN", "HAND", "LETTER", "CAMERA", "PYTHON", "DOCKER", "FLASK"];
 const MAX_WRONG = 6;
-const MIN_CONFIDENCE = 0.6; // ignore predictions the model isn't sure about
+const MIN_CONFIDENCE = 0.6;
+const HOLD_COUNT = 3; 
 
 const STAGES = [
   "  +---+\n  |   |\n      |\n      |\n      |\n=======",
@@ -17,24 +18,47 @@ const wordEl = document.getElementById("hangman-word");
 const statusEl = document.getElementById("hangman-status");
 const wrongEl = document.getElementById("hangman-wrong");
 const livesEl = document.getElementById("hangman-lives");
+const pendingEl = document.getElementById("hangman-pending");
+const scoreEl = document.getElementById("hangman-score");
 
 let word = "";
 let guessed = new Set();
 let wrong = 0;
 let over = false;
+let notice = "";
+let lastLetter = null;
+let streak = 0;
+let wins = 0;
+let losses = 0;
 
 function newGame() {
   word = WORDS[Math.floor(Math.random() * WORDS.length)];
   guessed = new Set();
   wrong = 0;
   over = false;
+  notice = "";
+  lastLetter = null;
+  streak = 0;
+  pendingEl.textContent = "—";
   render();
 }
 
 function guess(letter) {
-  if (over || !/^[A-Z]$/.test(letter) || guessed.has(letter)) return;
+  if (over || !/^[A-Z]$/.test(letter)) return;
+
+  if (guessed.has(letter)) {
+    notice = `You already tried ${letter}.`;
+    render();
+    return;
+  }
+
   guessed.add(letter);
-  if (!word.includes(letter)) wrong += 1;
+  if (word.includes(letter)) {
+    notice = `${letter} is in the word!`;
+  } else {
+    wrong += 1;
+    notice = `No ${letter}.`;
+  }
   render();
 }
 
@@ -45,20 +69,35 @@ function render() {
   livesEl.textContent = MAX_WRONG - wrong;
 
   if ([...word].every((c) => guessed.has(c))) {
+    if (!over) wins += 1;
     over = true;
     statusEl.textContent = "You win!";
   } else if (wrong >= MAX_WRONG) {
+    if (!over) losses += 1;
     over = true;
     statusEl.textContent = `You lose! The word was ${word}.`;
   } else {
-    statusEl.textContent = "Sign or type a letter to guess.";
+    statusEl.textContent = notice || "Sign a letter and hold it, or type it.";
   }
+
+  scoreEl.textContent = `${wins} won · ${losses} lost`;
 }
 
-// Letters signed at the camera (sent by index.js after each prediction)
 window.addEventListener("letter-predicted", (event) => {
   const { letter, confidence } = event.detail;
-  if (letter && confidence >= MIN_CONFIDENCE) guess(letter.toUpperCase());
+  if (!letter || confidence < MIN_CONFIDENCE) {
+    lastLetter = null;
+    streak = 0;
+    pendingEl.textContent = "—";
+    return;
+  }
+
+  const upper = letter.toUpperCase();
+  streak = upper === lastLetter ? streak + 1 : 1;
+  lastLetter = upper;
+  pendingEl.textContent = `${upper} (${Math.min(streak, HOLD_COUNT)}/${HOLD_COUNT})`;
+
+  if (streak === HOLD_COUNT) guess(upper);
 });
 
 document.addEventListener("keydown", (event) => guess(event.key.toUpperCase()));
