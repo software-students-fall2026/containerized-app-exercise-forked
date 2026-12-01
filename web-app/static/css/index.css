@@ -26,6 +26,7 @@ main {
     object-fit: cover;
     background: var(--cobalt);
     border-radius: 12px;
+    transform: scaleX(-1);
 }
 
 .camera-controls {
