@@ -12,13 +12,13 @@ def seed():
     fmt = "%Y-%m-%d %H:%M:%S"
     samples = [
         {
-            "letter": "H",
+            "letter": "A",
             "confidence": 0.90,
             "num_frames": 12,
             "created_at": datetime.strptime("2026-11-23 13:00:00", fmt),
         },
         {
-            "letter": "I",
+            "letter": "B",
             "confidence": 0.67,
             "num_frames": 15,
             "created_at": datetime.strptime("2026-11-23 13:01:00", fmt),

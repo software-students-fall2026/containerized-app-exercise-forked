@@ -1,8 +1,8 @@
 """Configures the Flask app and routes."""
 
+import base64
 import os
 
-import base64
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 import requests
@@ -77,5 +77,24 @@ def run_seed():
     return jsonify({"status": "seeded"})
 
 
+@app.route("/api/predictions", methods=["DELETE"])
+def clear_predictions():
+    """Delete all stored predictions from MongoDB."""
+    database = get_db()
+    result = database.predictions.delete_many({})
+    return jsonify({"deleted": result.deleted_count})
+
+
+@app.route("/api/stats/letters")
+def letter_stats():
+    """Count how many times each letter has been predicted."""
+    pipeline = [
+        {"$group": {"_id": "$letter", "count": {"$sum": 1}}},
+        {"$sort": {"count": -1}},
+    ]
+    results = get_db().predictions.aggregate(pipeline)
+    return jsonify([{"letter": r["_id"], "count": r["count"]} for r in results])
+
+
 if __name__ == "__main__":
-    app.run()
+    app.run(host="0.0.0.0", port=5000)

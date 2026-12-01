@@ -2,9 +2,10 @@ const video = document.getElementById("camera");
 const startButton = document.getElementById("start");
 const stopButton = document.getElementById("stop");
 const message = document.getElementById("message");
+const historyStatus = document.getElementById("historyStatus");
 const list = document.getElementById("predictions");
 const result = document.getElementById("result");
-const seedButton = document.getElementById("seedBtn");
+const bubbles = document.getElementById("bubbles");
 
 const canvas = document.createElement("canvas");
 
@@ -37,18 +38,18 @@ stopButton.addEventListener("click", () => {
   stopButton.disabled = true;
 });
 
-setInterval(async () => {
-  if (!stream) return;
+setInterval(() => {
+  if (!stream || !video.videoWidth) return;
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   canvas.getContext("2d").drawImage(video, 0, 0);
 
   canvas.toBlob(async (blob) => {
+    if (!blob) return;
     const form = new FormData();
     form.append("frame", blob, "frame.jpg");
 
     const response = await fetch("/api/frame", { method: "POST", body: form });
-
     const data = await response.json();
 
     if (!response.ok) {
@@ -56,13 +57,18 @@ setInterval(async () => {
       return;
     }
 
-    result.textContent = data.letter;
+    result.textContent = data.letter || data.text || "";
+    await refreshLetters();
+    await refreshBubbles();
   }, "image/jpeg");
-  await refreshLetters();
 }, 1000);
 
 async function refreshLetters() {
   const response = await fetch("/api/predictions");
+  if (!response.ok) {
+    list.innerHTML = "<li>Database error: check that MongoDB is running.</li>";
+    return;
+  }
   const letters = await response.json();
 
   list.replaceChildren();
@@ -85,7 +91,51 @@ async function refreshLetters() {
   }
 }
 
+async function refreshBubbles() {
+  const response = await fetch("/api/stats/letters");
+  if (!response.ok) return;
+  const stats = await response.json();
+
+  bubbles.replaceChildren();
+  if (stats.length === 0) return;
+
+  const max = stats[0].count;
+
+  for (const stat of stats) {
+    const size = 40 + (stat.count / max) * 80;
+    const bubble = document.createElement("div");
+
+    bubble.className = "bubble";
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.fontSize = `${size / 3}px`;
+    bubble.textContent = stat.letter;
+    bubble.title = `${stat.letter}: ${stat.count} times`;
+    bubbles.appendChild(bubble);
+  }
+}
+
 document.getElementById("seedBtn").onclick = async () => {
-  await fetch("/api/seed", { method: "POST" });
+  const response = await fetch("/api/seed", { method: "POST" });
+  if (!response.ok) {
+    historyStatus.textContent = "Failed to load.";
+    return;
+  }
+  historyStatus.textContent = "Loaded sample letters.";
   await refreshLetters();
+  await refreshBubbles();
 };
+
+document.getElementById("clearBtn").onclick = async () => {
+  const response = await fetch("/api/predictions", { method: "DELETE" });
+  if (!response.ok) {
+    historyStatus.textContent = "Failed to clear.";
+    return;
+  }
+  historyStatus.textContent = "Cleared predictions.";
+  await refreshLetters();
+  await refreshBubbles();
+};
+
+refreshLetters();
+refreshBubbles();
