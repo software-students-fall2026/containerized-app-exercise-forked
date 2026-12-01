@@ -11,12 +11,12 @@ black = "*"
 flask = "*"
 pytest = "*"
 pytest-cov = "*"
-mediapipe = "*"
 scikit-learn = "*"
 numpy = "*"
 joblib = "*"
 kagglehub = "*"
 ultralytics = "*"
+mediapipe = "*"
 
 [dev-packages]
 
