@@ -1,0 +1,27 @@
+{% extends "base.html" %} 
+{% block title %}Home{% endblock %} 
+
+{% block extra_css%}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bottles.css') }}" />
+{% endblock %} 
+
+{% block content %}
+<body>
+    <h1>View community word bottles!</h2>
+
+    <div class="bottles">
+        {% for bottle in bottles %}
+            <article class="bottle">
+                <p>{{ bottle.letters | join('') }}</p>
+                <span>{{ bottle.letter_count }} / 50 letters</span>
+
+                {% if bottle.letter_count >= 50 %}
+                    <span>Full</span>
+                {% endif %}
+            </article>
+        {% else %}
+            <p>No bottles yet! Predict a letter to create a bottle!</p>
+        {% endfor %}
+    </div>
+</body>
+{% endblock %}

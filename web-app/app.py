@@ -8,6 +8,7 @@ from flask import Flask, jsonify, render_template, request
 import requests
 
 from db import get_db
+from bottles import add_letter_to_bottle
 from seed import seed
 
 load_dotenv()
@@ -24,9 +25,16 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/bottles")
+def bottles_page():
+    """Display the shared bottles."""
+    bottles = list(get_db().bottles.find().sort("created_at", -1))
+    return render_template("bottles.html", bottles=bottles)
+
+
 @app.route("/api/frame", methods=["POST"])
 def forward_frame():
-    """Forwards a camera frame from the browser to the ML client."""
+    """Forwards a camera frame to the ML client, predicts letter, and adds to bottles."""
     frame = request.files["frame"]
     encoded_frame = base64.b64encode(frame.read()).decode("ascii")
     response = requests.post(
@@ -34,7 +42,15 @@ def forward_frame():
         json={"frames": [encoded_frame]},
         timeout=10,
     )
-    return jsonify(response.json())
+
+    prediction = response.json()
+
+    if not response.ok:
+        return jsonify(prediction), response.status_code
+
+    add_letter_to_bottle(prediction["letter"])
+
+    return jsonify(prediction)
 
 
 @app.route("/api/predictions", methods=["GET"])

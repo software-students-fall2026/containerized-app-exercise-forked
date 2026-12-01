@@ -1,0 +1,28 @@
+body {
+    margin: 0;
+    background-color: var(--parchment);
+    font-family: "Quicksand", sans-serif;
+}
+
+main {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.layout {
+    --cam-width: min(55vw, 800px);
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2rem;
+}
+
+h1,
+#message,
+#result {
+    text-align: center;
+    font-size: 3rem;
+    font-family: "Archivo Black", sans-serif;
+    color: var(--cobalt);
+}
