@@ -1,27 +1,77 @@
 {% extends "base.html" %} 
-{% block title %}Home{% endblock %} 
+{% block title %}Community Bottles{% endblock %} 
 
 {% block extra_css%}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/bottles.css') }}" />
 {% endblock %} 
 
 {% block content %}
-<body>
-    <h1>View community word bottles!</h2>
+<h1>View community word bottles!</h2>
+<p class="bottles-intro">Click a bottle to see its letters.</p>
 
-    <div class="bottles">
-        {% for bottle in bottles %}
-            <article class="bottle">
-                <p>{{ bottle.letters | join('') }}</p>
-                <span>{{ bottle.letter_count }} / 50 letters</span>
+<div class="bottles">
+    {% for bottle in bottles %}
+        <article class="bottle-card">
+            <button
+                type="button"
+                class="bottle-open"
+                data-dialog="bottle-{{ loop.index }}"
+                aria-haspopup="dialog"
+            >
+                <span class="bottle-shape" aria-hidden="true">
+                    <span class="bottle-label">
+                        {{ bottle.letter_count }} / 50
+                    </span>
+                </span>
 
-                {% if bottle.letter_count >= 50 %}
-                    <span>Full</span>
+                <span>Open bottle {{ loop.index }}</span>
+            </button>
+
+            {% if bottle.letter_count >= 50 %}
+                <span class="bottle-full">Full</span>
+            {% endif %}
+        </article>
+
+        <dialog
+            id="bottle-{{ loop.index }}"
+            class="bottle-dialog"
+            aria-labelledby="bottle-title-{{ loop.index }}"
+        >
+            <form method="dialog" class="dialog-close">
+                <button type="submit" aria-label="Close bottle">✕</button>
+            </form>
+
+            <h2 id="bottle-title-{{ loop.index }}">
+                Bottle {{ loop.index }}
+            </h2>
+
+            <p class="bottle-id">ID: {{ bottle._id }}</p>
+            <p>Your letters are highlighted.”</p>
+
+            <div class="bottle-letters">
+                {% for entry in bottle.letters %}
+                {% if entry is mapping %}
+                    {% set own = (entry.user_id | default('') | string)
+                        == (current_user.get_id() | string) %}
+
+                    <span class="letter-chip{% if own %} letter-mine{% endif %}">
+                    {{ entry.letter }}
+                    </span>
+                {% else %}
+                    <span class="letter-chip">{{ entry }}</span>
                 {% endif %}
-            </article>
+                {% else %}
+                    <p>This bottle is empty.</p>
+                {% endfor %}
+            </div>
+        </dialog>
         {% else %}
             <p>No bottles yet! Predict a letter to create a bottle!</p>
-        {% endfor %}
-    </div>
-</body>
+    {% endfor %}
+</div>
+
+<script
+    src="{{ url_for('static', filename='js/bottles.js') }}"
+    defer
+></script>
 {% endblock %}

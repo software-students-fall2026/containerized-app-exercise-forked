@@ -71,7 +71,7 @@ def forward_frame():
         result = get_db().predictions.update_one(
             {"user_id": {"$exists": False}},
             {"$set": {"user_id": user_id}},
-            sort=[("_id", -1)],
+            sort={"_id": -1},
         )
         if result.matched_count == 0:
             get_db().predictions.insert_one(
