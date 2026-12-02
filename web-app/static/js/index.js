@@ -39,49 +39,66 @@ stopButton.addEventListener("click", () => {
   stopButton.disabled = true;
 });
 
-setInterval(() => {
+// Each prediction uses a short burst of frames; the ML client votes on the letter.
+// Each frame costs ~80 ms on the server, so more frames = steadier but laggier.
+const FRAMES_PER_PREDICTION = 3;
+const FRAME_GAP_MS = 60;
+// How often to check whether the last prediction finished and start the next.
+const POLL_MS = 100;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// Grab the current video frame as a JPEG, mirrored (selfie view) to match
+// the images the model is evaluated on.
+function captureFrame() {
+  canvas.width = video.videoWidth;
+  canvas.height = video.videoHeight;
+  const context = canvas.getContext("2d");
+  context.setTransform(-1, 0, 0, 1, canvas.width, 0);
+  context.drawImage(video, 0, 0);
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  return new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg"));
+}
+
+setInterval(async () => {
   if (!stream || !video.videoWidth || inFlight) return;
   inFlight = true;
 
-  canvas.width = video.videoWidth;
-  canvas.height = video.videoHeight;
-  canvas.getContext("2d").drawImage(video, 0, 0);
+  try {
+    const form = new FormData();
+    for (let i = 0; i < FRAMES_PER_PREDICTION; i++) {
+      if (i > 0) await sleep(FRAME_GAP_MS);
+      if (!stream) return;
+      const blob = await captureFrame();
+      if (blob) form.append("frame", blob, `frame${i}.jpg`);
+    }
+    if (!form.has("frame")) return;
 
-  canvas.toBlob(async (blob) => {
-    if (!blob || !stream) {
-      inFlight = false;
+    const response = await fetch("/api/frame", { method: "POST", body: form });
+    const data = await response.json().catch(() => ({}));
+
+    if (!stream) return;
+
+    if (!response.ok) {
+      message.textContent = data.error || "Prediction failed.";
       return;
     }
 
-    try {
-      const form = new FormData();
-      form.append("frame", blob, "frame.jpg");
+    message.textContent = "";
+    result.textContent = data.letter || data.text || "";
+    window.dispatchEvent(new CustomEvent("letter-predicted", { detail: data }));
 
-      const response = await fetch("/api/frame", { method: "POST", body: form });
-      const data = await response.json().catch(() => ({}));
-
-      if (!stream) return;
-
-      if (!response.ok) {
-        message.textContent = data.error || "Prediction failed.";
-        return;
-      }
-
-      message.textContent = "";
-      result.textContent = data.letter || data.text || "";
-      window.dispatchEvent(new CustomEvent("letter-predicted", { detail: data }));
-
-      await refreshLetters();
-      await refreshBubbles();
-    } catch (error) {
-      if (stream) {
-        message.textContent = `Network error: ${error.message}`;
-      }
-    } finally {
-      inFlight = false;
+    // Update the side panels without holding up the next prediction.
+    refreshLetters();
+    refreshBubbles();
+  } catch (error) {
+    if (stream) {
+      message.textContent = `Network error: ${error.message}`;
     }
-  }, "image/jpeg");
-}, 1000);
+  } finally {
+    inFlight = false;
+  }
+}, POLL_MS);
 
 async function refreshLetters() {
   const response = await fetch("/api/predictions");

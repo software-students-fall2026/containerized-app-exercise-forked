@@ -1,7 +1,6 @@
 """Configures the Flask app and routes."""
 
 import base64
-from datetime import datetime, timezone
 import os
 
 import requests
@@ -47,30 +46,22 @@ def index():
 @app.route("/api/frame", methods=["POST"])
 @login_required
 def forward_frame():
-    """Forwards a camera frame from the browser to the ML client."""
-    frame = request.files["frame"]
-    encoded_frame = base64.b64encode(frame.read()).decode("ascii")
-    response = requests.post(
-        f"{ML_CLIENT_URL}/predict",
-        json={"frames": [encoded_frame], "user_id": current_user.id},
-        timeout=10,
-    )
-    data = response.json()
-    if response.ok and data.get("letter"):
-        result = get_db().predictions.update_one(
-            {"user_id": {"$exists": False}},
-            {"$set": {"user_id": current_user.id}},
-            sort=[("_id", -1)],
+    """Forwards a burst of camera frames from the browser to the ML client."""
+    frames = request.files.getlist("frame")
+    if not frames:
+        return jsonify(error="no frame uploaded"), 400
+    encoded_frames = [base64.b64encode(f.read()).decode("ascii") for f in frames]
+    try:
+        response = requests.post(
+            f"{ML_CLIENT_URL}/predict",
+            json={"frames": encoded_frames, "user_id": current_user.id},
+            timeout=10,
         )
-        if result.matched_count == 0:
-            get_db().predictions.insert_one(
-                {
-                    "user_id": current_user.id,
-                    "letter": data["letter"],
-                    "confidence": data.get("confidence", 0),
-                    "created_at": datetime.now(timezone.utc),
-                }
-            )
+        data = response.json()
+    except requests.RequestException:
+        # ML client is down, timed out, or crashed and sent back a non-JSON page
+        return jsonify(error="The ML client failed; check its logs."), 502
+    # The ML client saves each prediction (with this user_id) to MongoDB itself.
     return jsonify(data), response.status_code
 
 
