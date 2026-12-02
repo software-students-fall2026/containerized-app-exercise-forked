@@ -8,6 +8,20 @@
 
 {% block content %}
 <div class="layout">
+  <section class="hangman-panel">
+    <h2>Hangman</h2>
+    <p>Category: <span id="hangman-category"></span></p>
+
+    <pre id="hangman-drawing"></pre>
+    <p id="hangman-word" class="hangman-word"></p>
+    <p id="hangman-status"></p>
+    <p>Wrong: <span id="hangman-wrong"></span> · Lives left: <span id="hangman-lives"></span></p>
+
+    <button id="hangman-new" type="button">New Game</button>
+    <p>Holding: <span id="hangman-pending">—</span></p>
+    <p>Score: <span id="hangman-score"></span></p>
+  </section>
+
   <section class="camera-panel">
     <video id="camera" autoplay playsinline muted></video>
 
@@ -22,11 +36,11 @@
 
   <section class="history-panel">
     <h2>Translated Letters</h2>
-    <div>
+    <div class="history-actions">
       <button id="seedBtn" type="button">Load Sample Letters</button>
-      <button id="clearBtn" type="button">Clear Predictions</button> <br>
-      <span id="historyStatus" style="font-size: 0.85rem; margin-left: 0.5rem;"></span>
+      <button id="clearBtn" type="button">Clear Predictions</button>
     </div>
+    <span id="historyStatus" style="font-size: 0.85rem;"></span>
     <ul id="predictions"></ul>
   </section>
 </div>
@@ -35,20 +49,6 @@
   <h2>Letter Frequency</h2>
   <div id="bubbles"></div>
 </section>
-
- <section class="hangman-panel">
-    <h2>Hangman</h2>
-    <p>Category: <span id="hangman-category"></span></p>
-
-    <pre id="hangman-drawing"></pre>
-    <p id="hangman-word" class="hangman-word"></p>
-    <p id="hangman-status"></p>
-    <p>Wrong: <span id="hangman-wrong"></span> · Lives left: <span id="hangman-lives"></span></p>
-    
-    <button id="hangman-new" type="button">New Game</button>
-    <p>Holding: <span id="hangman-pending">—</span></p>
-    <p>Score: <span id="hangman-score"></span></p>
-  </section>
 
 <script src="{{ url_for('static', filename='js/index.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/hangman.js') }}" defer></script>

@@ -11,7 +11,7 @@ main {
 }
 
 .layout {
-    --cam-width: min(55vw, 800px);
+    --cam-width: min(42vw, 720px);
     display: flex;
     align-items: flex-start;
     justify-content: center;
@@ -61,6 +61,13 @@ h1,
     background-color: var(--parchment);
 }
 
+.history-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
 #predictions {
     flex: 1;
     overflow-y: auto;
@@ -104,7 +111,7 @@ h1,
 }
 
 .feature-link,
-.camera-controls button {
+.layout button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -123,19 +130,42 @@ h1,
         color 0.2s ease;
 }
 
+.feature-link:hover,
+.layout button:hover:not(:disabled) {
+    background-color: var(--parchment);
+    color: var(--cobalt);
+}
+
+.layout button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 h1 a {
     text-decoration: none;
     color: inherit;
 }
 
 .hangman-panel {
+    width: calc(var(--cam-width) / 2);
     text-align: center;
-    margin: 2rem 0;
     color: var(--cobalt);
+}
+
+.hangman-panel h2 {
+    margin-top: 0;
+}
+
+#hangman-drawing {
+    display: inline-block;
+    text-align: left;
+    font-family: monospace;
+    margin: 0.5rem 0;
 }
 
 .hangman-word {
     font-family: "Archivo Black", sans-serif;
-    font-size: 2.5rem;
-    letter-spacing: 0.3em;
+    font-size: 1.75rem;
+    letter-spacing: 0.2em;
+    overflow-wrap: anywhere;
 }
