@@ -44,6 +44,20 @@ def test_index_redirect(client):
     assert out.status_code == 302
 
 
+def test_hangman_page(client, mocker):
+    """Test hangman page loads when logged in."""
+    fake_login(client, mocker)
+    mocker.patch("app.render_template", return_value="ok")
+    out = client.get("/hangman")
+    assert out.status_code == 200
+
+
+def test_hangman_redirect(client):
+    """Test hangman page redirects when logged out."""
+    out = client.get("/hangman")
+    assert out.status_code == 302
+    
+
 def test_frame_ok(client, mocker):
     """Test sending a frame to ML client."""
     fake_login(client, mocker)
