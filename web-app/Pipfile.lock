@@ -1,7 +1,7 @@
 {
     "_meta": {
         "hash": {
-            "sha256": "85975a4c2b63c11e1fe03aec0410751b2aee62fa29640b0a1e48c9801fc08b02"
+            "sha256": "189607f99a2caed1ffec7f33ed360f1f0e24238bce6c59c2e809b843ccd015d9"
         },
         "pipfile-spec": 6,
         "requires": {
@@ -420,6 +420,15 @@
             "index": "pypi",
             "markers": "python_version >= '3.9'",
             "version": "==3.1.3"
+        },
+        "flask-login": {
+            "hashes": [
+                "sha256:5e23d14a607ef12806c699590b89d0f0e0d67baeec599d75947bf9c147330333",
+                "sha256:849b25b82a436bf830a054e74214074af59097171562ab10bfa999e6b78aae5d"
+            ],
+            "index": "pypi",
+            "markers": "python_version >= '3.7'",
+            "version": "==0.6.3"
         },
         "idna": {
             "hashes": [

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Log In - Sign2Text{% endblock %}
+
+{% block content %}
+<main style="max-width: 360px; margin: 3rem auto; padding: 1.5rem;">
+    <h1>Log In</h1>
+
+    {% for msg in get_flashed_messages() %}
+        <p style="color: #c0392b;">{{ msg }}</p>
+    {% endfor %}
+
+    <form method="POST" style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <label>
+            Username
+            <input type="text" name="username" required autocomplete="username" style="width: 100%;" />
+        </label>
+        <label>
+            Password
+            <input type="password" name="password" required autocomplete="current-password" style="width: 100%;" />
+        </label>
+        <button type="submit">Log In</button>
+    </form>
+
+    <p style="margin-top: 1rem;">
+        Need an account? <a href="{{ url_for('register') }}">Register</a>
+    </p>
+</main>
+{% endblock %}

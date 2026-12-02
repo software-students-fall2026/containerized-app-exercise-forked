@@ -11,6 +11,18 @@
   {% block extra_css %}{% endblock %}
 </head>
 <body>
+  <div class="auth-bar">
+    {% if current_user.is_authenticated %}
+      <span>Signed in as <strong>{{ current_user.username }}</strong></span>
+      <form method="POST" action="{{ url_for('logout') }}">
+        <button type="submit" class="auth-btn">Log Out</button>
+      </form>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="auth-btn">Log In</a>
+      <a href="{{ url_for('register') }}" class="auth-btn">Register</a>
+    {% endif %}
+  </div>
+
   <h1> 
     <a href="/">Sign2Text</a> 
   </h1>
