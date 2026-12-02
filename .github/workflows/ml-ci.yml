@@ -21,4 +21,4 @@ jobs:
       #   run: |
       #     pipenv install pytest
       #     pipenv --venv
-      #     pipenv run pytest ../tests/test_ml --cov=. --cov-report=term-missing
+      #     pipenv run python -m pytest tests/ --cov=. --cov-report=term-missing
