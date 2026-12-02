@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from flask import Flask, jsonify, request
 
 from db import get_db
-from predict import predict_letter
+from evaluate import predict_letter
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", os.urandom(24))
@@ -31,14 +31,16 @@ def predict():
     except ValueError as exc:  # e.g. a frame that isn't a valid image
         return jsonify(error=str(exc)), 400
 
-    get_db().predictions.insert_one(
-        {
-            "letter": letter,
-            "confidence": confidence,
-            "num_frames": len(frames),
-            "created_at": datetime.now(timezone.utc),
-        }
-    )
+    if letter:
+        get_db().predictions.insert_one(
+            {
+                "user_id": body.get("user_id"),
+                "letter": letter,
+                "confidence": confidence,
+                "num_frames": len(frames),
+                "created_at": datetime.now(timezone.utc),
+            }
+        )
     return jsonify(letter=letter, confidence=confidence)
 
 

@@ -11,17 +11,30 @@ Each image is scored twice: as saved, and mirrored left-to-right, to show
 whether the model prefers one orientation of the hand.
 """
 
+import base64
+import binascii
 import sys
 from collections import Counter
 from pathlib import Path
 
 import cv2
+import numpy as np
 from ultralytics import YOLO
 
 MODEL_PATH = Path(__file__).parent / "models" / "asl_letters_yolo11n.pt"
 DEFAULT_DIR = Path(__file__).parent / "snapshots"
 CONFIDENCE = 0.25  # low on purpose, so weak but correct guesses still count
 NO_DETECTION = "-"
+
+_MODEL = None
+
+
+def _get_model():
+    """Load and cache the YOLO model once."""
+    global _MODEL  # pylint: disable=global-statement
+    if _MODEL is None:
+        _MODEL = YOLO(str(MODEL_PATH))
+    return _MODEL
 
 
 def top_prediction(model, image):
@@ -31,6 +44,36 @@ def top_prediction(model, image):
         return NO_DETECTION, 0.0
     best = max(result.boxes, key=lambda box: float(box.conf))
     return model.names[int(best.cls)], float(best.conf)
+
+
+def predict_letter(frames):
+    """Decode base64 frames and return (letter, confidence) using YOLO."""
+    model = _get_model()
+    best_letter = NO_DETECTION
+    best_conf = 0.0
+
+    for encoded in frames:
+        if not isinstance(encoded, str) or not encoded:
+            raise ValueError("Invalid frame")
+        if "," in encoded:
+            encoded = encoded.split(",", 1)[1]
+        try:
+            raw = base64.b64decode(encoded)
+        except (binascii.Error, ValueError) as exc:
+            raise ValueError("Invalid base64 image") from exc
+
+        arr = np.frombuffer(raw, dtype=np.uint8)
+        image = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+        if image is None:
+            raise ValueError("Frame is not a valid image")
+
+        letter, conf = top_prediction(model, image)
+        if letter != NO_DETECTION and conf >= best_conf:
+            best_letter, best_conf = letter, conf
+
+    if best_letter == NO_DETECTION:
+        return "", 0.0
+    return best_letter, best_conf
 
 
 def score_letter(model, letter_dir, mirror):

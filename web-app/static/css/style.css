@@ -3,3 +3,35 @@
     --cobalt: #435A86;
     --persimmon: #D66F45;
 }
+
+.auth-bar {
+    position: absolute;
+    top: 1rem;
+    right: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.85rem;
+    color: var(--cobalt)
+}
+
+.auth-bar form {
+    margin: 0;
+}
+
+.auth-btn {
+    background-color: var(--cobalt);
+    color: var(--parchment);
+    border: none;
+    border-radius: 8px;
+    padding: 0.3rem 0.7rem;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.auth-btn:hover {
+    opacity: 0.9;
+}

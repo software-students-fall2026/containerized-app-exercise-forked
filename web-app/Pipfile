@@ -12,6 +12,7 @@ black = "*"
 requests = "*"
 pytest = "*"
 pytest-cov = "*"
+flask-login = "*"
 
 [dev-packages]
 
