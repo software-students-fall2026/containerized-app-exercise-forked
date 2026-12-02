@@ -8,8 +8,8 @@ from pymongo.errors import DuplicateKeyError
 from bottles import add_letter_to_bottle
 
 
-@pytest.fixture
-def mydb(mocker):
+@pytest.fixture(name="mydb")
+def mock_database(mocker):
     """Creates a dummy database."""
     database = mongomock.MongoClient().db
     mocker.patch("bottles.get_db", return_value=database)
@@ -79,8 +79,7 @@ def test_close_full_bottle(mydb):
 def test_new_bottle_after_full(mydb):
     """Test closing a full bottle and opening another."""
     full_letters = [
-        {"id": str(ObjectId()), "letter": "A", "user_id": "u2"}
-        for _ in range(50)
+        {"id": str(ObjectId()), "letter": "A", "user_id": "u2"} for _ in range(50)
     ]
     old_id = mydb.bottles.insert_one(
         {
