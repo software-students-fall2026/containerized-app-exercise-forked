@@ -150,3 +150,5 @@ cython_debug/
 
 # webcam test snapshots
 machine-learning-client/snapshots/
+
+machine-learning-client/data/
