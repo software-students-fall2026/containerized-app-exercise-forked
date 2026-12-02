@@ -17,6 +17,7 @@ from flask_login import (
 
 from db import get_db
 from models import create_user, get_user_by_id, get_user_by_username
+from bottles import add_letter_to_bottle
 from seed import seed
 
 load_dotenv()
@@ -57,6 +58,8 @@ def forward_frame():
     )
     data = response.json()
     if response.ok and data.get("letter"):
+        add_letter_to_bottle(data["letter"], current_user.id)
+        
         result = get_db().predictions.update_one(
             {"user_id": {"$exists": False}},
             {"$set": {"user_id": current_user.id}},
@@ -178,6 +181,13 @@ def logout():
     """Log out the current user."""
     logout_user()
     return redirect(url_for("login"))
+
+@app.route("/bottles")
+@login_required
+def bottles_page():
+    """Display the shared bottles."""
+    bottles = list(get_db().bottles.find().sort("created_at", -1))
+    return render_template("bottles.html", bottles=bottles)
 
 
 if __name__ == "__main__":
