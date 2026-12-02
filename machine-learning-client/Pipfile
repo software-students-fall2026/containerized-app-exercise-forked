@@ -26,6 +26,12 @@ torch = {version = "*", index = "pytorch-cpu"}
 torchvision = {version = "*", index = "pytorch-cpu"}
 
 [dev-packages]
+pytest = "*"
+pytest-cov = "*"
+coverage = "*"
+pytest-mock = "*"
+mongomock = "*"
+pytest-flask = "*"
 
 [requires]
 python_version = "3.15"
