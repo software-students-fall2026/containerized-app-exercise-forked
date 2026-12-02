@@ -10,10 +10,14 @@ pylint = "*"
 flask = "*"
 black = "*"
 requests = "*"
-pytest = "*"
-pytest-cov = "*"
 
 [dev-packages]
+pytest = "*"
+pytest-flask = "*"
+pytest-mock = "*"
+pytest-cov = "*"
+coverage = "*"
+mongomock = "*"
 
 [requires]
 python_version = "3.15"
