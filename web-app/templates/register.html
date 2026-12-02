@@ -2,28 +2,32 @@
 
 {% block title %}Register - Sign2Text{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+{% endblock %}
+
 {% block content %}
-<main style="max-width: 360px; margin: 3rem auto; padding: 1.5rem;">
-    <h1>Create Account</h1>
+<section class="auth-card">
+    <h2>Create Account</h2>
 
     {% for msg in get_flashed_messages() %}
-        <p style="color: #c0392b;">{{ msg }}</p>
+        <p class="auth-error">{{ msg }}</p>
     {% endfor %}
 
-    <form method="POST" style="display: flex; flex-direction: column; gap: 0.75rem;">
+    <form method="POST" class="auth-form">
         <label>
             Username
-            <input type="text" name="username" required autocomplete="username" style="width: 100%;" />
+            <input type="text" name="username" required autocomplete="username" />
         </label>
         <label>
             Password
-            <input type="password" name="password" required autocomplete="new-password" style="width: 100%;" />
+            <input type="password" name="password" required autocomplete="new-password" />
         </label>
         <button type="submit">Register</button>
     </form>
 
-    <p style="margin-top: 1rem;">
+    <p class="auth-switch">
         Already have an account? <a href="{{ url_for('login') }}">Log In</a>
     </p>
-</main>
+</section>
 {% endblock %}
