@@ -1,8 +1,10 @@
 """Configures the Flask app and routes."""
 
 import base64
+from datetime import datetime, timezone
 import os
 
+import requests
 from dotenv import load_dotenv
 from flask import Flask, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import (
@@ -12,12 +14,10 @@ from flask_login import (
     login_user,
     logout_user,
 )
-import requests
 
 from db import get_db
 from models import create_user, get_user_by_id, get_user_by_username
 from seed import seed
-from datetime import datetime, timezone
 
 load_dotenv()
 
@@ -72,6 +72,7 @@ def forward_frame():
                 }
             )
     return jsonify(data), response.status_code
+
 
 @app.route("/api/predictions", methods=["GET"])
 @login_required
