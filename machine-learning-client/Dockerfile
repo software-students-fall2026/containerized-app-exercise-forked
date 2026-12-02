@@ -8,6 +8,8 @@ RUN apt-get update \
         libsm6 \
         libice6 \
         libglib2.0-0t64 \
+        libegl1 \
+        libgles2 \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /ml-client
 RUN pip install --no-cache-dir pipenv

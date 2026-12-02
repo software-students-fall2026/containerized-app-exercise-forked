@@ -53,20 +53,29 @@ def test_frame_ok(client, mocker):
     dummy.json.return_value = {"letter": "A", "confidence": 0.9}
 
     mydb = mocker.MagicMock()
-    mydb.predictions.update_one.return_value.matched_count = 0
 
-    mocker.patch("app.requests.post", return_value=dummy)
+    post = mocker.patch("app.requests.post", return_value=dummy)
     mocker.patch("app.get_db", return_value=mydb)
+    adder = mocker.patch("app.add_letter_to_bottle")
 
     out = client.post(
         "/api/frame",
-        data={"frame": (io.BytesIO(b"123"), "test.jpg")},
+        data={
+            "frame": [
+                (io.BytesIO(b"123"), "test0.jpg"),
+                (io.BytesIO(b"456"), "test1.jpg"),
+            ]
+        },
         content_type="multipart/form-data",
     )
 
     assert out.status_code == 200
     assert out.get_json()["letter"] == "A"
-    assert mydb.predictions.insert_one.called
+    # every frame in the burst is forwarded, for the ML client to vote on
+    assert len(post.call_args.kwargs["json"]["frames"]) == 2
+    # the ML client saves predictions itself, so the web app must not
+    assert not mydb.predictions.insert_one.called
+    adder.assert_called_once_with("A", "u1")
 
 
 def test_frame_fail(client, mocker):
