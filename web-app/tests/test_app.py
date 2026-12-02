@@ -56,7 +56,7 @@ def test_hangman_redirect(client):
     """Test hangman page redirects when logged out."""
     out = client.get("/hangman")
     assert out.status_code == 302
-    
+
 
 def test_frame_ok(client, mocker):
     """Test sending a frame to ML client."""
