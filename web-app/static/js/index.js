@@ -101,6 +101,8 @@ setInterval(async () => {
 }, POLL_MS);
 
 async function refreshLetters() {
+  if (!list) return; // not on this page (e.g. the hangman page)
+
   const response = await fetch("/api/predictions");
   if (!response.ok) {
     list.innerHTML = "<li>Database error: check that MongoDB is running.</li>";
@@ -129,6 +131,8 @@ async function refreshLetters() {
 }
 
 async function refreshBubbles() {
+  if (!bubbles) return; // not on this page (e.g. the hangman page)
+
   const response = await fetch("/api/stats/letters");
   if (!response.ok) return;
   const stats = await response.json();
@@ -152,7 +156,7 @@ async function refreshBubbles() {
   }
 }
 
-document.getElementById("seedBtn").onclick = async () => {
+document.getElementById("seedBtn")?.addEventListener("click", async () => {
   const response = await fetch("/api/seed", { method: "POST" });
   if (!response.ok) {
     historyStatus.textContent = "Failed to load.";
@@ -161,9 +165,9 @@ document.getElementById("seedBtn").onclick = async () => {
   historyStatus.textContent = "Loaded sample letters.";
   await refreshLetters();
   await refreshBubbles();
-};
+});
 
-document.getElementById("clearBtn").onclick = async () => {
+document.getElementById("clearBtn")?.addEventListener("click", async () => {
   const response = await fetch("/api/predictions", { method: "DELETE" });
   if (!response.ok) {
     historyStatus.textContent = "Failed to clear.";
@@ -172,7 +176,7 @@ document.getElementById("clearBtn").onclick = async () => {
   historyStatus.textContent = "Cleared predictions.";
   await refreshLetters();
   await refreshBubbles();
-};
+});
 
 refreshLetters();
 refreshBubbles();

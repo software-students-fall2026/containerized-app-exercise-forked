@@ -44,6 +44,13 @@ def index():
     return render_template("index.html")
 
 
+@app.route("/hangman")
+@login_required
+def hangman_page():
+    """Render the hangman game page."""
+    return render_template("hangman.html")
+
+
 @app.route("/api/frame", methods=["POST"])
 @login_required
 def forward_frame():
