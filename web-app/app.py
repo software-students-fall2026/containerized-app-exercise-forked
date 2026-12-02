@@ -16,6 +16,7 @@ from flask_login import (
 
 from db import get_db
 from models import create_user, get_user_by_id, get_user_by_username
+from bottles import add_letter_to_bottle
 from seed import seed
 
 load_dotenv()
@@ -54,14 +55,21 @@ def forward_frame():
     try:
         response = requests.post(
             f"{ML_CLIENT_URL}/predict",
-            json={"frames": encoded_frames, "user_id": current_user.id},
+            json={"frames": encoded_frames, "user_id": str(current_user.id)},
             timeout=10,
         )
+    except requests.RequestException as exc:
+        return jsonify({"error": f"ML service unavailable: {exc}"}), 502
+    try:
         data = response.json()
-    except requests.RequestException:
-        # ML client is down, timed out, or crashed and sent back a non-JSON page
-        return jsonify(error="The ML client failed; check its logs."), 502
-    # The ML client saves each prediction (with this user_id) to MongoDB itself.
+    except ValueError:  # e.g. the ML client crashed and sent an HTML error page
+        return jsonify({"error": "Invalid response from ML service"}), 502
+
+    # The ML client saves each prediction (with this user_id) to MongoDB itself,
+    # so it isn't saved again here.
+    if response.ok and data.get("letter"):
+        add_letter_to_bottle(data["letter"], current_user.id)
+
     return jsonify(data), response.status_code
 
 
@@ -169,6 +177,14 @@ def logout():
     """Log out the current user."""
     logout_user()
     return redirect(url_for("login"))
+
+
+@app.route("/bottles")
+@login_required
+def bottles_page():
+    """Display the shared bottles."""
+    bottles = list(get_db().bottles.find().sort("created_at", -1))
+    return render_template("bottles.html", bottles=bottles)
 
 
 if __name__ == "__main__":

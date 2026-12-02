@@ -10,19 +10,258 @@ main {
     flex-direction: column;
 }
 
-.layout {
-    --cam-width: min(55vw, 800px);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 2rem;
-}
-
-h1,
-#message,
-#result {
+h1 {
+    margin: 2rem 1rem 0.75rem;
     text-align: center;
-    font-size: 3rem;
+    font-size: clamp(2rem, 5vw, 3rem);
     font-family: "Archivo Black", sans-serif;
     color: var(--cobalt);
+}
+
+.bottles-intro {
+    margin: 0 1rem 2rem;
+    text-align: center;
+    color: var(--cobalt);
+    font-size: 1.1rem;
+}
+
+.bottles {
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 2rem;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1rem 1.5rem 3rem;
+}
+
+.bottles > p {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--cobalt);
+}
+
+.bottle-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.bottle-open {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    width: 100%;
+    padding: 1.25rem 0.75rem;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--cobalt);
+    font-family: "Quicksand", sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.bottle-open:focus-visible {
+    outline: 3px solid var(--persimmon);
+    outline-offset: 4px;
+}
+
+.bottle-shape {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 120px;
+    height: 170px;
+    margin-top: 50px;
+    border: 3px solid var(--cobalt);
+    border-radius: 38px 38px 20px 20px;
+    background:
+        linear-gradient(
+            90deg,
+            transparent 12%,
+            rgb(255 255 255 / 45%) 12%,
+            rgb(255 255 255 / 45%) 20%,
+            transparent 20%
+        ),
+        rgb(78 170 161 / 20%);
+    box-shadow: 0 6px 0 rgb(0 0 0 / 8%);
+}
+
+.bottle-shape::before {
+    content: "";
+    position: absolute;
+    top: -39px;
+    left: 50%;
+    box-sizing: border-box;
+    width: 42px;
+    height: 39px;
+    border: 3px solid var(--cobalt);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    background-color: var(--parchment);
+    transform: translateX(-50%);
+}
+
+.bottle-shape::after {
+    content: "";
+    position: absolute;
+    top: -52px;
+    left: 50%;
+    box-sizing: border-box;
+    width: 50px;
+    height: 20px;
+    border: 3px solid var(--cobalt);
+    border-radius: 5px;
+    background-color: var(--persimmon);
+    transform: translateX(-50%);
+}
+
+.bottle-label {
+    padding: 0.65rem 0.85rem;
+    border: 2px solid var(--cobalt);
+    border-radius: 8px;
+    background-color: var(--parchment);
+    color: var(--cobalt);
+    font-family: "Archivo Black", sans-serif;
+    font-size: 0.95rem;
+}
+
+.bottle-full {
+    padding: 0.3rem 0.85rem;
+    border-radius: 20px;
+    background-color: var(--cobalt);
+    color: var(--parchment);
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.bottle-dialog {
+    box-sizing: border-box;
+    width: min(600px, 90vw);
+    max-height: 85vh;
+    margin: auto;
+    padding: 1.5rem;
+    overflow-y: auto;
+    border: 2px solid var(--cobalt);
+    border-radius: 12px;
+    background-color: var(--parchment);
+    color: var(--cobalt);
+    font-family: "Quicksand", sans-serif;
+    box-shadow: 0 20px 60px rgb(0 0 0 / 25%);
+}
+
+.bottle-dialog::backdrop {
+    background-color: rgb(0 0 0 / 55%);
+}
+
+.bottle-dialog h2 {
+    margin: 0 0 1rem;
+    font-family: "Archivo Black", sans-serif;
+    font-size: 1.75rem;
+}
+
+.bottle-dialog p {
+    line-height: 1.6;
+}
+
+.bottle-id {
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+}
+
+.dialog-close {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.5rem;
+}
+
+.dialog-close button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 2px solid var(--cobalt);
+    border-radius: 12px;
+    background-color: var(--cobalt);
+    color: var(--parchment);
+    font-size: 1.1rem;
+    cursor: pointer;
+}
+
+.dialog-close button:hover {
+    background-color: var(--parchment);
+    color: var(--cobalt);
+}
+
+.dialog-close button:focus-visible {
+    outline: 3px solid var(--persimmon);
+    outline-offset: 3px;
+}
+
+.bottle-letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1.5rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--cobalt);
+}
+
+.letter-chip {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0.5rem;
+    border: 2px solid var(--cobalt);
+    border-radius: 12px;
+    background-color: var(--parchment);
+    color: var(--cobalt);
+    font-family: "Archivo Black", sans-serif;
+    font-size: 1.5rem;
+}
+
+.letter-mine {
+    color: #000;
+}
+
+.feature-nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-bottom: 2rem;
+    padding: 0 1rem;
+}
+
+.feature-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem 1.25rem;
+    border: 2px solid var(--cobalt);
+    border-radius: 12px;
+    background-color: var(--cobalt);
+    color: var(--parchment);
+    font-family: "Quicksand", sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+h1 a {
+    text-decoration: none;
+    color: inherit;
 }

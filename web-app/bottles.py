@@ -2,6 +2,7 @@
 
 from datetime import datetime, timezone
 
+from bson import ObjectId
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
@@ -10,9 +11,11 @@ from db import get_db
 MAX_BOTTLE_LETTERS = 50
 
 
-def add_letter_to_bottle(letter):
-    """Add a letter to the shared bottle. Opens another bottle if current one is full."""
+def add_letter_to_bottle(letter, user_id):
+    """Add a user's predicted letter to the shared bottle."""
     bottles = get_db().bottles
+
+    entry = {"id": str(ObjectId()), "letter": letter, "user_id": str(user_id)}
 
     while True:
         bottle = bottles.find_one_and_update(
@@ -21,19 +24,24 @@ def add_letter_to_bottle(letter):
                 "letter_count": {"$lt": MAX_BOTTLE_LETTERS},
             },
             {
-                "$push": {"letters": letter},
+                "$push": {"letters": entry},
                 "$inc": {"letter_count": 1},
             },
             return_document=ReturnDocument.AFTER,
         )
 
         if bottle is not None:
+            if bottle["letter_count"] >= MAX_BOTTLE_LETTERS:
+                bottles.update_one(
+                    {"_id": bottle["_id"]},
+                    {"$set": {"status": "closed"}},
+                )
             return bottle
 
         bottles.update_one(
             {
                 "status": "open",
-                "letter_count": {"gte": MAX_BOTTLE_LETTERS},
+                "letter_count": {"$gte": MAX_BOTTLE_LETTERS},
             },
             {"$set": {"status": "closed"}},
         )
