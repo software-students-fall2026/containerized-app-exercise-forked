@@ -49,31 +49,41 @@ def index():
 @login_required
 def forward_frame():
     """Forwards a camera frame from the browser to the ML client."""
-    frame = request.files["frame"]
+    frame = request.files.get("frame")
+    if frame is None:
+        return jsonify({"error": "No frame provided"}), 400
+
     encoded_frame = base64.b64encode(frame.read()).decode("ascii")
-    response = requests.post(
-        f"{ML_CLIENT_URL}/predict",
-        json={"frames": [encoded_frame], "user_id": current_user.id},
-        timeout=10,
-    )
-    data = response.json()
+    try:
+        response = requests.post(
+            f"{ML_CLIENT_URL}/predict",
+            json={"frames": [encoded_frame], "user_id": str(current_user.id)},
+            timeout=10,
+        )
+        data = response.json()
+    except requests.RequestException as exc:
+        return jsonify({"error": f"ML service unavailable: {exc}"}), 502
+    except ValueError:
+        return jsonify({"error": "Invalid response from ML service"}), 502
+
     if response.ok and data.get("letter"):
-        add_letter_to_bottle(data["letter"], current_user.id)
-        
+        user_id = str(current_user.id)
         result = get_db().predictions.update_one(
             {"user_id": {"$exists": False}},
-            {"$set": {"user_id": current_user.id}},
+            {"$set": {"user_id": user_id}},
             sort=[("_id", -1)],
         )
         if result.matched_count == 0:
             get_db().predictions.insert_one(
                 {
-                    "user_id": current_user.id,
+                    "user_id": user_id,
                     "letter": data["letter"],
                     "confidence": data.get("confidence", 0),
                     "created_at": datetime.now(timezone.utc),
                 }
             )
+        add_letter_to_bottle(data["letter"], current_user.id)
+
     return jsonify(data), response.status_code
 
 
@@ -181,6 +191,7 @@ def logout():
     """Log out the current user."""
     logout_user()
     return redirect(url_for("login"))
+
 
 @app.route("/bottles")
 @login_required
