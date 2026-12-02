@@ -1,0 +1,125 @@
+const MAX_WRONG = 6;
+const MIN_CONFIDENCE = 0.6;
+const HOLD_COUNT = 3; 
+
+const STAGES = [
+    "  +---+\n  |   |\n      |\n      |\n      |\n=======",
+    "  +---+\n  |   |\n  O   |\n      |\n      |\n=======",
+    "  +---+\n  |   |\n  O   |\n  |   |\n      |\n=======",
+    "  +---+\n  |   |\n  O   |\n /|   |\n      |\n=======",
+    "  +---+\n  |   |\n  O   |\n /|\\  |\n      |\n=======",
+    "  +---+\n  |   |\n  O   |\n /|\\  |\n /    |\n=======",
+    "  +---+\n  |   |\n  O   |\n /|\\  |\n / \\  |\n=======",
+];
+
+const categoryEl = document.getElementById("hangman-category");
+const drawingEl = document.getElementById("hangman-drawing");
+const wordEl = document.getElementById("hangman-word");
+const statusEl = document.getElementById("hangman-status");
+const wrongEl = document.getElementById("hangman-wrong");
+const livesEl = document.getElementById("hangman-lives");
+const pendingEl = document.getElementById("hangman-pending");
+const scoreEl = document.getElementById("hangman-score");
+
+let categories = {};
+let category = "";
+let word = "";
+let guessed = new Set();
+let wrong = 0;
+let over = false;
+let notice = "";
+let lastLetter = null;
+let streak = 0;
+let wins = 0;
+let losses = 0;
+
+async function loadWords() {
+    const response = await fetch("/static/data/words.json");
+    const data = await response.json();
+
+    for (const [name, list] of Object.entries(data)) {
+      const valid = list.filter((w) => /^[A-IK-Y]+$/.test(w));
+      
+      if (valid.length > 0) categories[name] = valid;
+    }
+
+    newGame();
+}
+
+function newGame() {
+    const names = Object.keys(categories);
+    category = names[Math.floor(Math.random() * names.length)];
+    const list = categories[category];
+    
+    word = list[Math.floor(Math.random() * list.length)];
+    guessed = new Set();
+    wrong = 0;
+    over = false;
+    notice = "";
+    lastLetter = null;
+    streak = 0;
+    pendingEl.textContent = "—";
+    
+    render();
+}
+
+function guess(letter) {
+    if (over || !/^[A-Z]$/.test(letter)) return;
+
+    if (guessed.has(letter)) {
+      notice = `You already tried ${letter}.`;
+      render();
+      return;
+    }
+
+    guessed.add(letter);
+    if (word.includes(letter)) {
+      notice = `${letter} is in the word!`;
+    } else {
+      wrong += 1;
+      notice = `No ${letter}.`;
+    }
+
+    render();
+}
+
+function render() {
+    categoryEl.textContent = category;
+    drawingEl.textContent = STAGES[wrong];
+    wordEl.textContent = [...word].map((c) => (guessed.has(c) ? c : "_")).join(" ");
+    wrongEl.textContent = [...guessed].filter((c) => !word.includes(c)).join(" ") || "none";
+    livesEl.textContent = MAX_WRONG - wrong;
+
+    if ([...word].every((c) => guessed.has(c))) {
+      if (!over) wins += 1;
+      over = true;
+      statusEl.textContent = "You win!";
+    } else if (wrong >= MAX_WRONG) {
+      if (!over) losses += 1;
+      over = true;
+      statusEl.textContent = `You lose! The word was ${word}.`;
+    } else {
+      statusEl.textContent = notice || "Sign a letter and hold it, or type it.";
+    }
+
+    scoreEl.textContent = `${wins} won · ${losses} lost`;
+}
+
+window.addEventListener("letter-predicted", (event) => {
+    const { letter, confidence } = event.detail;
+    if (!letter || confidence < MIN_CONFIDENCE) {
+      lastLetter = null;
+      streak = 0;
+      pendingEl.textContent = "—";
+      return;
+    }   
+    const upper = letter.toUpperCase();
+    streak = upper === lastLetter ? streak + 1 : 1;
+    lastLetter = upper;
+    pendingEl.textContent = `${upper} (${Math.min(streak, HOLD_COUNT)}/${HOLD_COUNT})`; 
+    if (streak === HOLD_COUNT) guess(upper);
+});
+
+document.addEventListener("keydown", (event) => guess(event.key.toUpperCase()));
+document.getElementById("hangman-new").onclick = newGame;
+loadWords();

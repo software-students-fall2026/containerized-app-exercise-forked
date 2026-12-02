@@ -10,6 +10,7 @@ const bubbles = document.getElementById("bubbles");
 const canvas = document.createElement("canvas");
 
 let stream = null;
+let inFlight = false;
 
 startButton.addEventListener("click", async () => {
   startButton.disabled = true;
@@ -39,27 +40,46 @@ stopButton.addEventListener("click", () => {
 });
 
 setInterval(() => {
-  if (!stream || !video.videoWidth) return;
+  if (!stream || !video.videoWidth || inFlight) return;
+  inFlight = true;
+
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
   canvas.getContext("2d").drawImage(video, 0, 0);
 
   canvas.toBlob(async (blob) => {
-    if (!blob) return;
-    const form = new FormData();
-    form.append("frame", blob, "frame.jpg");
-
-    const response = await fetch("/api/frame", { method: "POST", body: form });
-    const data = await response.json();
-
-    if (!response.ok) {
-      message.textContent = data.error || "Prediction failed.";
+    if (!blob || !stream) {
+      inFlight = false;
       return;
     }
 
-    result.textContent = data.letter || data.text || "";
-    await refreshLetters();
-    await refreshBubbles();
+    try {
+      const form = new FormData();
+      form.append("frame", blob, "frame.jpg");
+
+      const response = await fetch("/api/frame", { method: "POST", body: form });
+      const data = await response.json().catch(() => ({}));
+
+      if (!stream) return;
+
+      if (!response.ok) {
+        message.textContent = data.error || "Prediction failed.";
+        return;
+      }
+
+      message.textContent = "";
+      result.textContent = data.letter || data.text || "";
+      window.dispatchEvent(new CustomEvent("letter-predicted", { detail: data }));
+
+      await refreshLetters();
+      await refreshBubbles();
+    } catch (error) {
+      if (stream) {
+        message.textContent = `Network error: ${error.message}`;
+      }
+    } finally {
+      inFlight = false;
+    }
   }, "image/jpeg");
 }, 1000);
 

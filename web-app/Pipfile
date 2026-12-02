@@ -10,6 +10,7 @@ pylint = "*"
 flask = "*"
 black = "*"
 requests = "*"
+flask-login = "*"
 
 [dev-packages]
 pytest = "*"
