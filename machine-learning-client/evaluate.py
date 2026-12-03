@@ -1,8 +1,7 @@
 """Predict ASL letters, and score the model on labeled snapshots letter by letter.
 
 The hand is found with MediaPipe, then classified by the landmark classifier
-(models/landmark_classifier.joblib, made by train.py). If that file doesn't
-exist yet, the pre-trained YOLO model classifies a crop of the hand instead.
+(models/landmark_classifier.joblib, made by train.py).
 
 Put test images in one folder per letter, named after the letter:
     snapshots/A/*.jpg, snapshots/B/*.jpg, ...
@@ -10,7 +9,6 @@ Put test images in one folder per letter, named after the letter:
 Then run:
     pipenv run python evaluate.py              # default folder: snapshots/
     pipenv run python evaluate.py path/to/dir  # or another folder
-    pipenv run python evaluate.py --yolo       # force YOLO, to compare
 
 Each image is scored twice: as saved, and mirrored left-to-right, to show
 whether the model prefers one orientation of the hand. "none" means no hand
@@ -28,23 +26,20 @@ from typing import Any, NamedTuple
 import cv2
 import joblib
 import numpy as np
-from ultralytics import YOLO
 
-from hand_crop import detect_hand, hand_box, load_landmarker
+from hand_crop import detect_hand, load_landmarker
 from landmarks import CLASSIFIER_PATH, hand_features
 
-MODEL_PATH = Path(__file__).parent / "models" / "asl_letters_yolo11n.pt"
 DEFAULT_DIR = Path(__file__).parent / "snapshots"
 CONFIDENCE = 0.25  # low on purpose, so weak but correct guesses still count
 NO_DETECTION = "-"
 
 
 class Models(NamedTuple):
-    """The loaded models: a hand finder, plus a classifier or YOLO."""
+    """The loaded models: a hand finder and the letter classifier."""
 
     landmarker: Any
-    classifier: Any = None  # landmark classifier, if trained
-    yolo: Any = None  # fallback when there is no classifier
+    classifier: Any
 
 
 _MODELS = None
@@ -52,11 +47,13 @@ _MODELS = None
 _LOCK = threading.Lock()
 
 
-def load_models(use_classifier=True):
-    """Load the hand landmarker and the classifier, or YOLO if there is none."""
-    if use_classifier and CLASSIFIER_PATH.exists():
-        return Models(load_landmarker(), classifier=joblib.load(CLASSIFIER_PATH))
-    return Models(load_landmarker(), yolo=YOLO(str(MODEL_PATH)))
+def load_models():
+    """Load the hand landmarker and the trained letter classifier."""
+    if not CLASSIFIER_PATH.exists():
+        raise FileNotFoundError(
+            f"No trained classifier at {CLASSIFIER_PATH}: run train.py first."
+        )
+    return Models(load_landmarker(), joblib.load(CLASSIFIER_PATH))
 
 
 def _get_models():
@@ -67,24 +64,11 @@ def _get_models():
     return _MODELS
 
 
-def top_prediction(model, image):
-    """Return (letter, confidence) of the most confident box, or NO_DETECTION."""
-    result = model(image, imgsz=512, conf=CONFIDENCE, device="cpu", verbose=False)[0]
-    if len(result.boxes) == 0:
-        return NO_DETECTION, 0.0
-    best = max(result.boxes, key=lambda box: float(box.conf))
-    return model.names[int(best.cls)], float(best.conf)
-
-
 def predict_hand(models, image):
     """Find the hand and classify it. NO_DETECTION if no hand or no confident letter."""
     points = detect_hand(models.landmarker, image)
     if points is None:
         return NO_DETECTION, 0.0
-    if models.classifier is None:
-        left, top, right, bottom = hand_box(points, image.shape)
-        return top_prediction(models.yolo, image[top:bottom, left:right])
-
     probs = models.classifier.predict_proba([hand_features(points)])[0]
     best = int(np.argmax(probs))
     if probs[best] < CONFIDENCE:
@@ -128,7 +112,7 @@ def vote(predictions):
 def predict_letter(frames):
     """Decode base64 frames, classify the hand in each, and vote on the letter.
 
-    Frames are expected mirrored (selfie view), matching try_yolo.py and the
+    Frames are expected mirrored (selfie view), matching collect.py and the
     snapshots/ test images.
     """
     images = [decode_frame(encoded) for encoded in frames]
@@ -167,17 +151,13 @@ def main():
     """Print per-letter and overall accuracy, as saved and mirrored."""
     parser = argparse.ArgumentParser(description="Score the model on letter folders.")
     parser.add_argument("folder", nargs="?", default=DEFAULT_DIR, type=Path)
-    parser.add_argument(
-        "--yolo", action="store_true", help="use YOLO, not the classifier"
-    )
     args = parser.parse_args()
     root = args.folder
     letter_dirs = sorted(d for d in root.iterdir() if d.is_dir() and len(d.name) == 1)
     if not letter_dirs:
         raise SystemExit(f"No letter folders (A, B, ...) found in {root}")
 
-    models = load_models(use_classifier=not args.yolo)
-    print("model:", "YOLO" if models.classifier is None else CLASSIFIER_PATH.name)
+    models = load_models()
     totals = {False: Counter(), True: Counter()}
     print(f"{'letter':<8}{'as saved':<34}mirrored")
     for letter_dir in letter_dirs:

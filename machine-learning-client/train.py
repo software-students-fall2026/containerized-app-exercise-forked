@@ -6,7 +6,7 @@ First it estimates accuracy on people the model hasn't seen: for each person,
 it trains on everyone else and tests on them. With only one person it falls
 back to a random split, which overestimates real accuracy. Then it trains on
 all the data and saves models/landmark_classifier.joblib, which the /predict
-route uses instead of YOLO.
+route uses to predict letters.
 """
 
 from collections import Counter
