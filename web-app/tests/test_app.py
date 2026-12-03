@@ -205,6 +205,33 @@ def test_register_and_login(client, mocker):
     assert out.status_code == 302
 
 
+def test_bottles_redirect(client):
+    """Test bottles page redirects when logged out."""
+    out = client.get("/bottles")
+    assert out.status_code == 302
+
+
+def test_bottles_page(client, mocker):
+    """Test bottles page shows newest bottles first."""
+    fake_login(client, mocker)
+    mydb = mongomock.MongoClient().db
+    mydb.bottles.insert_many(
+        [
+            {"letters": "AB", "created_at": 1},
+            {"letters": "CD", "created_at": 2},
+        ]
+    )
+    mocker.patch("app.get_db", return_value=mydb)
+    render = mocker.patch("app.render_template", return_value="ok")
+
+    out = client.get("/bottles")
+
+    assert out.status_code == 200
+    assert render.call_args.args[0] == "bottles.html"
+    bottles = render.call_args.kwargs["bottles"]
+    assert [b["letters"] for b in bottles] == ["CD", "AB"]
+
+
 def test_logout(client, mocker):
     """Test logging out."""
     fake_login(client, mocker)
