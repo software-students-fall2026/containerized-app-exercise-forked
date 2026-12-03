@@ -265,3 +265,30 @@ h1 a {
     text-decoration: none;
     color: inherit;
 }
+
+.random-bottle {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+}
+
+#random-bottle {
+    padding: 0.75rem 1.25rem;
+    border: 2px solid var(--cobalt);
+    border-radius: 12px;
+    background: var(--cobalt);
+    color: var(--parchment);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#random-bottle:hover:not(:disabled) {
+    background: var(--parchment);
+    color: var(--cobalt);
+}
+
+#random-bottle:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

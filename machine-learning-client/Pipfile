@@ -3,11 +3,6 @@ url = "https://pypi.org/simple"
 verify_ssl = true
 name = "pypi"
 
-[[source]]
-url = "https://download.pytorch.org/whl/cpu"
-verify_ssl = true
-name = "pytorch-cpu"
-
 [packages]
 pymongo = "*"
 python-dotenv = "*"
@@ -20,10 +15,7 @@ scikit-learn = "*"
 numpy = "*"
 joblib = "*"
 kagglehub = "*"
-ultralytics = "*"
 mediapipe = "*"
-torch = {version = "*", index = "pytorch-cpu"}
-torchvision = {version = "*", index = "pytorch-cpu"}
 
 [dev-packages]
 pytest = "*"
