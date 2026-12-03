@@ -78,6 +78,40 @@ def save_hangman_score():
     return jsonify(wins=doc.get("wins", 0), losses=doc.get("losses", 0))
 
 
+@app.route("/wordle")
+@login_required
+def wordle_page():
+    """Render the wordle game page."""
+    return render_template("wordle.html")
+
+
+@app.route("/api/wordle/score", methods=["GET"])
+@login_required
+def get_wordle_score():
+    """Return the current user's wordle wins and losses."""
+    doc = get_db().wordle_scores.find_one({"user_id": current_user.id}) or {}
+    return jsonify(wins=doc.get("wins", 0), losses=doc.get("losses", 0))
+
+
+@app.route("/api/wordle/score", methods=["POST"])
+@login_required
+def save_wordle_score():
+    """Increment the current user's wordle wins or losses."""
+    body = request.get_json(silent=True) or {}
+    result = body.get("result")
+    if result not in ("win", "loss"):
+        return jsonify(error="result must be 'win' or 'loss'"), 400
+
+    field = "wins" if result == "win" else "losses"
+    get_db().wordle_scores.update_one(
+        {"user_id": current_user.id},
+        {"$inc": {field: 1}},
+        upsert=True,
+    )
+    doc = get_db().wordle_scores.find_one({"user_id": current_user.id})
+    return jsonify(wins=doc.get("wins", 0), losses=doc.get("losses", 0))
+
+
 @app.route("/api/frame", methods=["POST"])
 @login_required
 def forward_frame():
