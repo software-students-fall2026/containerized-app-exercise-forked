@@ -22,3 +22,5 @@ jobs:
           pipenv install pytest
           pipenv --venv
           pipenv run python -m pytest tests/ --cov=. --cov-report=term-missing
+      - name: Build Docker image
+        run: docker build -t forked-web-app .
