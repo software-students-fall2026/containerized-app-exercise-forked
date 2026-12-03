@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block title %}Wordle{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/index.css') }}" />
+{% endblock %}
+
+{% block content %}
+<div class="layout">
+  <section class="wordle-panel">
+    <h2>Wordle</h2>
+    <div id="wordle-board" class="wordle-board"></div>
+    <p id="wordle-status"></p>
+
+    <div class="wordle-controls">
+      <button id="wordle-backspace" type="button">Backspace</button>
+      <button id="wordle-submit" type="button">Submit</button>
+      <button id="wordle-new" type="button">New Game</button>
+    </div>
+
+    <p>Holding: <span id="wordle-pending">—</span></p>
+    <p>Score: <span id="wordle-score"></span></p>
+  </section>
+
+  <section class="camera-panel">
+    <video id="camera" autoplay playsinline muted></video>
+
+    <div class="camera-controls">
+      <button id="start" type="button">Start Camera</button>
+      <button id="stop" type="button" disabled>End Camera</button>
+    </div>
+
+    <p id="message"></p>
+    <p id="result"></p>
+
+    <p class="wordle-keyboard-label">Letters used (J and Z unused)</p>
+    <div id="wordle-keyboard" class="wordle-keyboard"></div>
+    
+  </section>
+  </section>
+</div>
+
+<script src="{{ url_for('static', filename='js/index.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/wordle.js') }}" defer></script>
+{% endblock %}
