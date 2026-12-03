@@ -7,6 +7,8 @@ import hand_crop
 
 def test_missing_hand(mocker):
     """Check None is returned when no hand is detected."""
+    mocker.patch("hand_crop.mp.Image")
+
     tracker = mocker.MagicMock()
     tracker.detect.return_value = mocker.MagicMock(hand_landmarks=[])
     picture = np.zeros((100, 100, 3), dtype=np.uint8)
@@ -15,6 +17,8 @@ def test_missing_hand(mocker):
 
 def test_found_hand(mocker):
     """Check the bounding box when hand is found."""
+    mocker.patch("hand_crop.mp.Image")
+    
     spot1 = mocker.MagicMock(x=0.2, y=0.2)
     spot2 = mocker.MagicMock(x=0.6, y=0.6)
     tracker = mocker.MagicMock()
