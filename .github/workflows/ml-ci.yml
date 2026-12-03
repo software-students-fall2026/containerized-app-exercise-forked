@@ -21,6 +21,6 @@ jobs:
         run: |
           pipenv install pytest
           pipenv --venv
-          pipenv run python -m pytest tests/ --cov=. --cov-report=term-missing
+          pipenv run python -m pytest tests/ --cov=. --cov-report=term-missing --cov-fail-under=80
       - name: Build Docker image
         run: docker build -t forked-ml-client .
