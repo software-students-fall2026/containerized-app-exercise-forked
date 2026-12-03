@@ -45,4 +45,4 @@ def predict():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=6700)
+    app.run(host="0.0.0.0", port=int(os.getenv("ML_CLIENT_PORT", "6700")))
