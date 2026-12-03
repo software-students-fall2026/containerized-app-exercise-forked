@@ -1,6 +1,7 @@
 const MAX_WRONG = 6;
-const MIN_CONFIDENCE = 0.6;
+const MIN_CONFIDENCE = 0.4;
 const HOLD_COUNT = 3;
+const MAX_MISSES = 1;
 
 const STAGES = [
   "  +---+\n  |   |\n      |\n      |\n      |\n=======",
@@ -32,6 +33,7 @@ let lastLetter = null;
 let streak = 0;
 let wins = 0;
 let losses = 0;
+let misses = 0;
 
 async function loadWords() {
   const response = await fetch("/static/data/words.json");
@@ -58,6 +60,7 @@ function newGame() {
   notice = "";
   lastLetter = null;
   streak = 0;
+  misses = 0;
   pendingEl.textContent = "—";
 
   render();
@@ -116,16 +119,23 @@ function render() {
 
 window.addEventListener("letter-predicted", (event) => {
   const { letter, confidence } = event.detail;
+  const percent = Math.round((confidence || 0) * 100);
+
   if (!letter || confidence < MIN_CONFIDENCE) {
-    lastLetter = null;
-    streak = 0;
-    pendingEl.textContent = "—";
+    misses += 1;
+    if (misses > MAX_MISSES) {
+      lastLetter = null;
+      streak = 0;
+      pendingEl.textContent = letter ? `${letter.toUpperCase()} too unsure (${percent}%)` : "—";
+    }
     return;
   }
+
+  misses = 0;
   const upper = letter.toUpperCase();
   streak = upper === lastLetter ? streak + 1 : 1;
   lastLetter = upper;
-  pendingEl.textContent = `${upper} (${Math.min(streak, HOLD_COUNT)}/${HOLD_COUNT})`;
+  pendingEl.textContent = `${upper} ${percent}% (${Math.min(streak, HOLD_COUNT)}/${HOLD_COUNT})`;
   if (streak === HOLD_COUNT) guess(upper);
 });
 
