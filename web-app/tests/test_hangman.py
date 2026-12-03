@@ -3,89 +3,57 @@
 import json
 from pathlib import Path
 
-import mongomock
 import pytest
-
-from app import app as flask_app
 
 WORDS_PATH = Path(__file__).parent.parent / "static" / "data" / "words.json"
 
 
-@pytest.fixture
-def app():
-    """Set up test app."""
-    flask_app.config["TESTING"] = True
-    return flask_app
-
-
-@pytest.fixture(name="mydb")
-def fixture_mydb(mocker):
-    """Swap the real database for an in-memory one."""
-    db = mongomock.MongoClient().db
-    mocker.patch("app.get_db", return_value=db)
-    return db
-
-
-def fake_login(client, mocker, user_id="u1"):
-    """Log in a dummy user for protected routes."""
-    usr = mocker.MagicMock()
-    usr.id = user_id
-    usr.is_authenticated = True
-    usr.is_active = True
-    usr.is_anonymous = False
-    usr.get_id.return_value = user_id
-    mocker.patch("app.get_user_by_id", return_value=usr)
-    with client.session_transaction() as sess:
-        sess["_user_id"] = user_id
-    return usr
-
-
-def test_score_starts_at_zero(client, mocker, mydb):
+def test_score_starts_at_zero(client, login, mydb):
     """A new player has no wins or losses."""
-    fake_login(client, mocker)
+    login()
     out = client.get("/api/hangman/score")
     assert out.status_code == 200
     assert out.get_json() == {"wins": 0, "losses": 0}
     assert mydb.hangman_scores.count_documents({}) == 0
 
 
-def test_record_win(client, mocker, mydb):
+def test_record_win(client, login, mydb):
     """Posting a win adds one win."""
-    fake_login(client, mocker)
+    login()
     out = client.post("/api/hangman/score", json={"result": "win"})
     assert out.status_code == 200
     assert out.get_json() == {"wins": 1, "losses": 0}
     assert mydb.hangman_scores.find_one({"user_id": "u1"})["wins"] == 1
 
 
-def test_record_loss(client, mocker, mydb):  # pylint: disable=unused-argument
+def test_record_loss(client, login, mydb):  # pylint: disable=unused-argument
     """Posting a loss adds one loss."""
-    fake_login(client, mocker)
+    login()
     out = client.post("/api/hangman/score", json={"result": "loss"})
     assert out.get_json() == {"wins": 0, "losses": 1}
 
 
-def test_scores_add_up(client, mocker, mydb):  # pylint: disable=unused-argument
+def test_scores_add_up(client, login, mydb):  # pylint: disable=unused-argument
     """Several games add up, and GET returns the totals."""
-    fake_login(client, mocker)
+    login()
     for result in ["win", "win", "loss"]:
         client.post("/api/hangman/score", json={"result": result})
     out = client.get("/api/hangman/score")
     assert out.get_json() == {"wins": 2, "losses": 1}
 
 
-def test_scores_are_per_user(client, mocker, mydb):
+def test_scores_are_per_user(client, login, mydb):
     """One player's score doesn't show up for another."""
     mydb.hangman_scores.insert_one({"user_id": "someone-else", "wins": 5})
-    fake_login(client, mocker)
+    login()
     out = client.get("/api/hangman/score")
     assert out.get_json() == {"wins": 0, "losses": 0}
 
 
 @pytest.mark.parametrize("body", [{"result": "draw"}, {}, None])
-def test_bad_result(client, mocker, mydb, body):
+def test_bad_result(client, login, mydb, body):
     """Anything other than win or loss is rejected and nothing is saved."""
-    fake_login(client, mocker)
+    login()
     out = client.post("/api/hangman/score", json=body)
     assert out.status_code == 400
     assert "error" in out.get_json()
