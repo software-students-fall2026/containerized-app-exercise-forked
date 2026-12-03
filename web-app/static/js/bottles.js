@@ -7,3 +7,13 @@ document.querySelectorAll(".bottle-open").forEach((button) => {
         }
     });
 });
+
+const randomButton = document.getElementById("random-bottle");
+const bottleDialogs = document.querySelectorAll(".bottle-dialog");
+
+randomButton.disabled = bottleDialogs.length === 0;
+
+randomButton.addEventListener("click", () => {
+    const index = Math.floor(Math.random() * bottleDialogs.length);
+    bottleDialogs[index].showModal();
+});

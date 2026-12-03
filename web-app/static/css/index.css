@@ -13,7 +13,7 @@ main {
 .layout {
     --cam-width: min(42vw, 720px);
     display: flex;
-    align-items: flex-start;
+    align-items: start;
     justify-content: center;
     gap: 2rem;
 }
@@ -23,7 +23,7 @@ main {
     width: var(--cam-width);
     aspect-ratio: 16 / 9;
     margin: 0 auto 1rem;
-    object-fit: cover;
+    object-fit: contain;
     background: var(--cobalt);
     border-radius: 12px;
     transform: scaleX(-1);
@@ -36,7 +36,6 @@ main {
 }
 
 h1,
-#message,
 #result {
     text-align: center;
     font-size: 3rem;
@@ -59,6 +58,8 @@ h1,
     border: 2px solid var(--cobalt);
     border-radius: 12px;
     background-color: var(--parchment);
+    flex-shrink: 0;
+    min-width: 0;
 }
 
 .history-actions {
@@ -168,4 +169,29 @@ h1 a {
     font-size: 1.75rem;
     letter-spacing: 0.2em;
     overflow-wrap: anywhere;
+}
+
+.message-area {
+    width: 100%;
+    height: 4rem;
+    min-width: 0;
+    overflow: auto;
+}
+
+#message {
+    margin: 0;
+    padding: 0.5rem;
+    box-sizing: border-box;
+    font-size: 0.9rem;
+    color: #b42318;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    font-family: "Archivo Black", sans-serif;
+}
+
+.camera-panel {
+    width: var(--cam-width);
+    flex-shrink: 0;
+    min-width: 0;
 }
