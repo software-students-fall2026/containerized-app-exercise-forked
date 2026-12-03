@@ -18,7 +18,7 @@ def test_missing_hand(mocker):
 def test_found_hand(mocker):
     """Check the bounding box when hand is found."""
     mocker.patch("hand_crop.mp.Image")
-    
+
     spot1 = mocker.MagicMock(x=0.2, y=0.2)
     spot2 = mocker.MagicMock(x=0.6, y=0.6)
     tracker = mocker.MagicMock()
