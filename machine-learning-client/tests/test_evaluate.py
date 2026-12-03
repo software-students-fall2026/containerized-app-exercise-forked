@@ -59,18 +59,24 @@ def test_hand_unsure(mocker):
 def test_letter_guess(mocker):
     """Check that predict_letter picks best frame."""
     mocker.patch("evaluate._get_models", return_value=mocker.MagicMock())
-    mocker.patch("evaluate.predict_hand", side_effect=[("A", 0.5), ("B", 0.85)])
+    predict = mocker.patch(
+        "evaluate.predict_hand", side_effect=[("A", 0.5), ("B", 0.85)]
+    )
 
     pic1 = make_fake_pic()
     pic2 = f"data:image/jpeg;base64,{pic1}"
+
     guess, score = evaluate.predict_letter([pic1, pic2])
+
     assert guess == "B"
-    assert score == 0.85
+    assert score == pytest.approx(0.85)
+    assert predict.call_count == 2
 
 
 def test_bad_pics(mocker):
     """Check that bad frames raise ValueError."""
     mocker.patch("evaluate._get_models", return_value=mocker.MagicMock())
+    get_models = mocker.patch("evaluate._get_models")
 
     with pytest.raises(ValueError):
         evaluate.predict_letter([""])
@@ -82,6 +88,8 @@ def test_bad_pics(mocker):
     with pytest.raises(ValueError):
         evaluate.predict_letter([garbage])
 
+    get_models.assert_not_called()
+
 
 def test_summary_text():
     """Check describe output."""
@@ -89,3 +97,18 @@ def test_summary_text():
     words = evaluate.describe(stuff, "A")
     assert "3/5 (60%)" in words
     assert "B: 1" in words
+
+
+def test_majority_vote(mocker):
+    """Choose the most frequent letter across frames."""
+    mocker.patch("evaluate._get_models", return_value=mocker.MagicMock())
+    mocker.patch(
+        "evaluate.predict_hand",
+        side_effect=[("A", 0.5), ("A", 0.7), ("B", 0.95)],
+    )
+
+    pic = make_fake_pic()
+    guess, score = evaluate.predict_letter([pic, pic, pic])
+
+    assert guess == "A"
+    assert score == pytest.approx(0.6)
